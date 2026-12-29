@@ -6,58 +6,126 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- SEO -->
-    <title>Lumiasia | Visionary Luxury Architecture & Interior Design</title>
-    <meta name="description" content="Discover Lumiasia, the pinnacle of luxury architecture and interior design. Explore our visionary projects through immersive, high-fidelity 3D WebGL experiences." />
-    <meta name="keywords" content="luxury architecture, premium interior design, 3D visualization, architectural design firm, exclusive real estate, WebGL architecture" />
-    <meta name="author" content="Lumiasia Design Studio" />
+    <title>Lumiasia | Architecture &amp; Custom Interiors</title>
+    <meta name="description" content="Lumiasia designs and builds custom homes, kitchens, and woodwork from our studio in Rajkot, Gujarat." />
+    <meta name="keywords" content="architecture, custom interiors, custom woodwork, kitchen design, residential design, Rajkot, Lumiasia" />
+    <meta name="author" content="Lumiasia" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Lumiasia | Visionary Luxury Architecture & Interior Design" />
-    <meta property="og:description" content="Where vision meets structure. Explore premium architectural projects through immersive 3D experiences." />
-    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:title" content="Lumiasia | Architecture &amp; Custom Interiors" />
+    <meta property="og:description" content="Lumiasia designs and builds custom homes, kitchens, and woodwork from our studio in Rajkot, Gujarat." />
+    <meta property="og:image" content="/projects/exterior-1-final.png" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:title" content="Lumiasia | Visionary Luxury Architecture & Interior Design" />
-    <meta property="twitter:description" content="Where vision meets structure. Explore premium architectural projects through immersive 3D experiences." />
-    <meta property="twitter:image" content="/og-image.jpg" />
+    <meta property="twitter:title" content="Lumiasia | Architecture &amp; Custom Interiors" />
+    <meta property="twitter:description" content="Lumiasia designs and builds custom homes, kitchens, and woodwork from our studio in Rajkot, Gujarat." />
+    <meta property="twitter:image" content="/projects/exterior-1-final.png" />
 
-    <!-- Security — PRD §3 CSP -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:; worker-src 'self' blob:; connect-src 'self' https:;">
+    <!-- Security -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; worker-src 'self'; connect-src 'self' https:;">
+
+    <!-- Preload brand mark for instant loader paint -->
+    <link rel="preload" as="image" href="/option2/lumiasia-logo-dark.png" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
 
     <style>
-      :root {
-        --color-bg-base: #F7F4EF;
-        --color-text-primary: #2C2A29;
-      }
       body {
         margin: 0;
-        background-color: var(--color-bg-base);
-        font-family: 'Playfair Display', serif;
+        background-color: #F8F5F0;
+        color: #28231F;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       }
-      #root:empty {
+      #root:empty,
+      .opt2-loading {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 100vh;
+        min-height: 100vh;
+        min-height: 100dvh;
         width: 100vw;
+        background-color: #F8F5F0;
+        background-image: radial-gradient(900px 460px at 50% 44%, rgba(216, 210, 203, 0.28), transparent 72%);
+      }
+      #root:empty::before {
+        content: '';
+        position: absolute;
+        width: clamp(220px, 34vw, 310px);
+        height: 76px;
+        border-radius: 9999px;
+        background: radial-gradient(closest-side, rgba(90, 62, 43, 0.08), transparent);
+        animation: lumiaAmbientBreath 2.6s ease-in-out infinite;
+        pointer-events: none;
       }
       #root:empty::after {
-        content: 'LUMIASIA';
-        letter-spacing: 0.5rem;
-        color: var(--color-text-primary);
-        font-size: 1.2rem;
-        animation: pulse 2s infinite ease-in-out;
+        content: '';
+        position: relative;
+        display: block;
+        width: clamp(168px, 26vw, 232px);
+        aspect-ratio: 2000 / 677;
+        background: url('/option2/lumiasia-logo-dark.png') center / contain no-repeat;
+        animation: lumiaLogoFade 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
       }
-      @keyframes pulse {
-        0%, 100% { opacity: 0.3; transform: scale(0.98); }
-        50% { opacity: 0.7; transform: scale(1); }
+      .opt2-loading-stage {
+        position: relative;
+        width: clamp(168px, 26vw, 232px);
+        aspect-ratio: 2000 / 677;
+      }
+      .opt2-loading-logo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .opt2-loading-sheen {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        -webkit-mask: url('/option2/lumiasia-logo-dark.png') center / contain no-repeat;
+        mask: url('/option2/lumiasia-logo-dark.png') center / contain no-repeat;
+      }
+      .opt2-loading-sheen::after {
+        content: '';
+        position: absolute;
+        inset: -10% 0;
+        background: linear-gradient(
+          112deg,
+          transparent 34%,
+          rgba(255, 252, 245, 0.65) 50%,
+          transparent 66%
+        );
+        will-change: transform;
+        animation: lumiaSheenGlide 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      @keyframes lumiaLogoFade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes lumiaAmbientBreath {
+        0%, 100% { opacity: 0.45; transform: scale(0.96); }
+        50% { opacity: 0.82; transform: scale(1.04); }
+      }
+      @keyframes lumiaSheenGlide {
+        from { transform: translateX(-110%); }
+        to { transform: translateX(110%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:empty::before,
+        #root:empty::after,
+        .opt2-loading-sheen::after {
+          animation: none !important;
+        }
+        .opt2-loading-sheen {
+          display: none;
+        }
       }
     </style>
   </head>

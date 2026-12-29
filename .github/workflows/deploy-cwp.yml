@@ -1,0 +1,68 @@
+name: Deploy to CWP
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if CWP FTP secrets are configured
+        id: check_secrets
+        env:
+          CWP_FTP_SERVER: ${{ secrets.CWP_FTP_SERVER }}
+          CWP_FTP_USERNAME: ${{ secrets.CWP_FTP_USERNAME }}
+          CWP_FTP_PASSWORD: ${{ secrets.CWP_FTP_PASSWORD }}
+        run: |
+          if [ -n "$CWP_FTP_SERVER" ] && [ -n "$CWP_FTP_USERNAME" ] && [ -n "$CWP_FTP_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping CWP deploy: set CWP_FTP_SERVER, CWP_FTP_USERNAME, and CWP_FTP_PASSWORD in GitHub Secrets."
+          fi
+
+      - name: Setup Node.js
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: npm ci
+
+      - name: Run unit tests & lint
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          npm run lint
+          npm run test -- --run
+
+      - name: Build production bundle
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: npm run build
+        env:
+          VITE_OPTION2_EMAIL: ${{ secrets.VITE_OPTION2_EMAIL || 'enquirylumiasia@gmail.com' }}
+          VITE_OPTION2_WHATSAPP_NUMBER: ${{ secrets.VITE_OPTION2_WHATSAPP_NUMBER || '919375544199' }}
+          VITE_WEB3FORMS_ACCESS_KEY: ${{ secrets.VITE_WEB3FORMS_ACCESS_KEY }}
+
+      - name: Sync dist/ to CWP via FTPS
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.CWP_FTP_SERVER }}
+          username: ${{ secrets.CWP_FTP_USERNAME }}
+          password: ${{ secrets.CWP_FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          local-dir: ./dist/
+          server-dir: ${{ vars.CWP_FTP_DIR || './' }}
+          exclude: |
+            **/.git*
+            **/.well-known/**
+            **/cgi-bin/**
