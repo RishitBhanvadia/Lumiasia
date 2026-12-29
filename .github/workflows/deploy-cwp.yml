@@ -53,15 +53,9 @@ jobs:
 
       - name: Sync dist/ to CWP via FTP
         if: steps.check_secrets.outputs.configured == 'true'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.CWP_FTP_SERVER }}
-          username: ${{ secrets.CWP_FTP_USERNAME }}
-          password: ${{ secrets.CWP_FTP_PASSWORD }}
-          protocol: ftp
-          local-dir: ./dist/
-          server-dir: ${{ vars.CWP_FTP_DIR || './' }}
-          exclude: |
-            **/.git*
-            **/.well-known/**
-            **/cgi-bin/**
+        env:
+          CWP_FTP_SERVER: ${{ secrets.CWP_FTP_SERVER }}
+          CWP_FTP_USERNAME: ${{ secrets.CWP_FTP_USERNAME }}
+          CWP_FTP_PASSWORD: ${{ secrets.CWP_FTP_PASSWORD }}
+          CWP_FTP_DIR: ${{ vars.CWP_FTP_DIR || './' }}
+        run: python3 .github/scripts/deploy_ftp.py
