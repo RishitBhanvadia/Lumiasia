@@ -78,14 +78,54 @@ export default function EstimateSection({
 }) {
   const [formValues, setFormValues] = useState(() => ({
     ...INITIAL_FORM_VALUES,
-    service: selectedService || '',
   }));
-  const [errors, setErrors] = useState({});
+  const [serviceOverride, setServiceOverride] = useState(() => ({
+    nonce: selectionNonce,
+    value: selectedService || '',
+  }));
+  const [errorsState, setErrorsState] = useState({
+    nonce: selectionNonce,
+    fields: {},
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
-  const [submitResult, setSubmitResult] = useState(null);
-  const [waSetupPreview, setWaSetupPreview] = useState(null);
+  const [submitErrorState, setSubmitErrorState] = useState({
+    nonce: selectionNonce,
+    message: '',
+  });
+  const [submitResultState, setSubmitResultState] = useState(null);
+  const [waSetupPreviewState, setWaSetupPreviewState] = useState(null);
   const [copiedWaMessage, setCopiedWaMessage] = useState(false);
+
+  const effectiveService =
+    serviceOverride.nonce === selectionNonce
+      ? serviceOverride.value
+      : selectionNonce > 0 && selectedService
+        ? selectedService
+        : serviceOverride.value;
+
+  const effectiveFormValues = useMemo(
+    () => ({
+      ...formValues,
+      service: effectiveService,
+    }),
+    [effectiveService, formValues]
+  );
+
+  const submitResult =
+    submitResultState?.nonce === selectionNonce ? submitResultState.data : null;
+  const submitError =
+    submitErrorState.nonce === selectionNonce ? submitErrorState.message : '';
+  const waSetupPreview =
+    waSetupPreviewState?.nonce === selectionNonce ? waSetupPreviewState.data : null;
+
+  const errors = useMemo(() => {
+    if (errorsState.nonce === selectionNonce || !errorsState.fields.service) {
+      return errorsState.fields;
+    }
+    const next = { ...errorsState.fields };
+    delete next.service;
+    return next;
+  }, [errorsState, selectionNonce]);
 
   const nameRef = useRef(null);
   const emailRef = useRef(null);
@@ -113,27 +153,9 @@ export default function EstimateSection({
     };
   }, []);
 
-  useEffect(() => {
-    if (selectionNonce > 0 && selectedService) {
-      setFormValues((prev) => ({
-        ...prev,
-        service: selectedService,
-      }));
-      setSubmitResult(null);
-      setSubmitError('');
-      setWaSetupPreview(null);
-      setErrors((prev) => {
-        if (!prev.service) return prev;
-        const next = { ...prev };
-        delete next.service;
-        return next;
-      });
-    }
-  }, [selectedService, selectionNonce]);
-
   const isFormReady = useMemo(
-    () => validateEstimateForm(formValues).isValid,
-    [formValues]
+    () => validateEstimateForm(effectiveFormValues).isValid,
+    [effectiveFormValues]
   );
 
   const getSelectedServiceLabel = (serviceValue) => {
@@ -154,24 +176,31 @@ export default function EstimateSection({
     const { name, type, checked, value } = event.target;
     const nextValue = type === 'checkbox' ? checked : value;
 
-    setFormValues((prev) => ({
-      ...prev,
-      [name]: nextValue,
-    }));
+    if (name === 'service') {
+      setServiceOverride({
+        nonce: selectionNonce,
+        value: nextValue,
+      });
+    } else {
+      setFormValues((prev) => ({
+        ...prev,
+        [name]: nextValue,
+      }));
+    }
 
     if (submitError) {
-      setSubmitError('');
+      setSubmitErrorState({ nonce: selectionNonce, message: '' });
     }
 
     if (waSetupPreview) {
-      setWaSetupPreview(null);
+      setWaSetupPreviewState(null);
     }
 
     if (errors[name]) {
-      setErrors((prev) => {
-        const next = { ...prev };
+      setErrorsState((prev) => {
+        const next = { ...prev.fields };
         delete next[name];
-        return next;
+        return { nonce: selectionNonce, fields: next };
       });
     }
   };
@@ -180,20 +209,22 @@ export default function EstimateSection({
     event.preventDefault();
     if (isSubmitting) return;
 
-    setSubmitError('');
-    setWaSetupPreview(null);
+    setSubmitErrorState({ nonce: selectionNonce, message: '' });
+    setWaSetupPreviewState(null);
 
-    if (isHoneypotTriggered(formValues)) {
-      setSubmitError(
-        'Unable to process this submission. Please check your entries and try again.'
-      );
+    if (isHoneypotTriggered(effectiveFormValues)) {
+      setSubmitErrorState({
+        nonce: selectionNonce,
+        message:
+          'Unable to process this submission. Please check your entries and try again.',
+      });
       trackOption2Event('option2_estimate_blocked', { reason: 'honeypot' });
       return;
     }
 
-    const validation = validateEstimateForm(formValues);
+    const validation = validateEstimateForm(effectiveFormValues);
     if (!validation.isValid) {
-      setErrors(validation.errors);
+      setErrorsState({ nonce: selectionNonce, fields: validation.errors });
       focusFirstInvalidField(validation.errors);
       trackOption2Event('option2_estimate_validation_error', {
         fields: Object.keys(validation.errors),
@@ -202,7 +233,7 @@ export default function EstimateSection({
       return;
     }
 
-    const serviceLabel = getSelectedServiceLabel(formValues.service);
+    const serviceLabel = getSelectedServiceLabel(effectiveFormValues.service);
     const hasRemoteEmail = Boolean(
       String(import.meta.env?.VITE_OPTION2_FORM_ENDPOINT ?? '').trim() ||
         String(web3formsKey ?? '').trim()
@@ -210,25 +241,28 @@ export default function EstimateSection({
 
     if (!hasRemoteEmail) {
       const referenceNumber = generateReferenceNumber();
-      const mailtoUrl = buildMailtoInquiryUrl(formValues, {
+      const mailtoUrl = buildMailtoInquiryUrl(effectiveFormValues, {
         toEmail,
         referenceNumber,
         serviceLabel,
       });
       onOpenMailto?.(mailtoUrl);
-      setErrors({});
-      setSubmitResult({
-        ok: true,
-        referenceNumber,
-        submittedAt: new Date().toISOString(),
-        delivered: 'local',
-        channel: 'email',
-        mailtoUrl,
+      setErrorsState({ nonce: selectionNonce, fields: {} });
+      setSubmitResultState({
+        nonce: selectionNonce,
+        data: {
+          ok: true,
+          referenceNumber,
+          submittedAt: new Date().toISOString(),
+          delivered: 'local',
+          channel: 'email',
+          mailtoUrl,
+        },
       });
       trackOption2Event('option2_estimate_submit', {
-        service: formValues.service,
+        service: effectiveFormValues.service,
         referenceNumber,
-        hasPhone: Boolean(formValues.phone.trim()),
+        hasPhone: Boolean(effectiveFormValues.phone.trim()),
         delivered: 'local',
         channel: 'email',
       });
@@ -238,22 +272,25 @@ export default function EstimateSection({
     setIsSubmitting(true);
 
     try {
-      const result = await submitEstimateRequest(formValues, {
+      const result = await submitEstimateRequest(effectiveFormValues, {
         serviceLabel,
         channel: 'email',
         web3formsKey,
       });
 
       if (result.ok) {
-        setErrors({});
-        setSubmitResult({
-          ...result,
-          channel: 'email',
+        setErrorsState({ nonce: selectionNonce, fields: {} });
+        setSubmitResultState({
+          nonce: selectionNonce,
+          data: {
+            ...result,
+            channel: 'email',
+          },
         });
         trackOption2Event('option2_estimate_submit', {
-          service: formValues.service,
+          service: effectiveFormValues.service,
           referenceNumber: result.referenceNumber,
-          hasPhone: Boolean(formValues.phone.trim()),
+          hasPhone: Boolean(effectiveFormValues.phone.trim()),
           delivered: result.delivered,
           channel: 'email',
         });
@@ -261,7 +298,7 @@ export default function EstimateSection({
       }
 
       if (result.submitError) {
-        setSubmitError(result.submitError);
+        setSubmitErrorState({ nonce: selectionNonce, message: result.submitError });
         trackOption2Event('option2_estimate_delivery_error', { reason: 'remote_error' });
       }
     } finally {
@@ -272,20 +309,22 @@ export default function EstimateSection({
   const handleWhatsAppClick = () => {
     if (isSubmitting) return;
 
-    setSubmitError('');
-    setWaSetupPreview(null);
+    setSubmitErrorState({ nonce: selectionNonce, message: '' });
+    setWaSetupPreviewState(null);
 
-    if (isHoneypotTriggered(formValues)) {
-      setSubmitError(
-        'Unable to process this submission. Please check your entries and try again.'
-      );
+    if (isHoneypotTriggered(effectiveFormValues)) {
+      setSubmitErrorState({
+        nonce: selectionNonce,
+        message:
+          'Unable to process this submission. Please check your entries and try again.',
+      });
       trackOption2Event('option2_estimate_blocked', { reason: 'honeypot', channel: 'whatsapp' });
       return;
     }
 
-    const validation = validateEstimateForm(formValues);
+    const validation = validateEstimateForm(effectiveFormValues);
     if (!validation.isValid) {
-      setErrors(validation.errors);
+      setErrorsState({ nonce: selectionNonce, fields: validation.errors });
       focusFirstInvalidField(validation.errors);
       trackOption2Event('option2_estimate_validation_error', {
         fields: Object.keys(validation.errors),
@@ -294,14 +333,14 @@ export default function EstimateSection({
       return;
     }
 
-    setErrors({});
-    const serviceLabel = getSelectedServiceLabel(formValues.service);
+    setErrorsState({ nonce: selectionNonce, fields: {} });
+    const serviceLabel = getSelectedServiceLabel(effectiveFormValues.service);
     const referenceNumber = generateReferenceNumber();
-    const message = formatWhatsAppInquiryMessage(formValues, {
+    const message = formatWhatsAppInquiryMessage(effectiveFormValues, {
       referenceNumber,
       serviceLabel,
     });
-    const whatsappUrl = buildWhatsAppInquiryUrl(formValues, {
+    const whatsappUrl = buildWhatsAppInquiryUrl(effectiveFormValues, {
       whatsappNumber,
       referenceNumber,
       serviceLabel,
@@ -309,9 +348,12 @@ export default function EstimateSection({
 
     if (!whatsappUrl) {
       setCopiedWaMessage(false);
-      setWaSetupPreview({ referenceNumber, message });
+      setWaSetupPreviewState({
+        nonce: selectionNonce,
+        data: { referenceNumber, message },
+      });
       trackOption2Event('option2_whatsapp_unconfigured', {
-        service: formValues.service,
+        service: effectiveFormValues.service,
         referenceNumber,
       });
       return;
@@ -322,25 +364,28 @@ export default function EstimateSection({
     }
 
     // Fire background email logging if an endpoint/key is configured without blocking WhatsApp handoff.
-    submitEstimateRequest(formValues, {
+    submitEstimateRequest(effectiveFormValues, {
       referenceNumber,
       serviceLabel,
       channel: 'whatsapp',
       web3formsKey,
     }).catch(() => {});
 
-    setSubmitResult({
-      ok: true,
-      channel: 'whatsapp',
-      referenceNumber,
-      whatsappUrl,
-      message,
+    setSubmitResultState({
+      nonce: selectionNonce,
+      data: {
+        ok: true,
+        channel: 'whatsapp',
+        referenceNumber,
+        whatsappUrl,
+        message,
+      },
     });
 
     trackOption2Event('option2_whatsapp_submit', {
-      service: formValues.service,
+      service: effectiveFormValues.service,
       referenceNumber,
-      hasPhone: Boolean(formValues.phone.trim()),
+      hasPhone: Boolean(effectiveFormValues.phone.trim()),
       channel: 'whatsapp',
     });
   };
@@ -360,11 +405,12 @@ export default function EstimateSection({
   };
 
   const handleReset = () => {
-    setSubmitResult(null);
-    setSubmitError('');
-    setWaSetupPreview(null);
-    setErrors({});
+    setSubmitResultState(null);
+    setSubmitErrorState({ nonce: selectionNonce, message: '' });
+    setWaSetupPreviewState(null);
+    setErrorsState({ nonce: selectionNonce, fields: {} });
     setFormValues({ ...INITIAL_FORM_VALUES });
+    setServiceOverride({ nonce: selectionNonce, value: '' });
     onClearPreselect?.();
   };
 
@@ -577,7 +623,7 @@ export default function EstimateSection({
                         id="opt2-service"
                         name="service"
                         className="opt2-select"
-                        value={formValues.service}
+                        value={effectiveService}
                         onChange={handleFieldChange}
                         aria-invalid={Boolean(errors.service)}
                         aria-describedby={errors.service ? 'opt2-error-service' : undefined}

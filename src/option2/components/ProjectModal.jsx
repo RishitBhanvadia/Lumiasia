@@ -27,9 +27,24 @@ export default function ProjectModal({
   const fullscreenBtnRef = useRef(null);
   const fullscreenCloseRef = useRef(null);
   const lightboxRef = useRef(null);
-  const [photoIndex, setPhotoIndex] = useState(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isZoomed, setIsZoomed] = useState(false);
+  const [photoSelection, setPhotoSelection] = useState({
+    projectIndex: activeIndex,
+    index: 0,
+  });
+  const [fullscreenProjectIndex, setFullscreenProjectIndex] = useState(null);
+  const [zoomState, setZoomState] = useState({
+    projectIndex: activeIndex,
+    photoIndex: 0,
+    zoomed: false,
+  });
+
+  const photoIndex =
+    photoSelection.projectIndex === activeIndex ? photoSelection.index : 0;
+  const isFullscreen = fullscreenProjectIndex === activeIndex;
+  const isZoomed =
+    zoomState.projectIndex === activeIndex &&
+    zoomState.photoIndex === photoIndex &&
+    zoomState.zoomed;
 
   const total = projects.length;
   const project = projects[activeIndex];
@@ -52,24 +67,24 @@ export default function ProjectModal({
   }, []);
 
   useEffect(() => {
-    setPhotoIndex(0);
-    setIsFullscreen(false);
-    setIsZoomed(false);
-  }, [activeIndex]);
-
-  useEffect(() => {
-    setIsZoomed(false);
-  }, [photoIndex]);
-
-  useEffect(() => {
     if (isFullscreen) {
       fullscreenCloseRef.current?.focus();
     }
   }, [isFullscreen]);
 
+  const selectPhotoIndex = (nextOrUpdater) => {
+    setPhotoSelection((prev) => {
+      const current = prev.projectIndex === activeIndex ? prev.index : 0;
+      const next =
+        typeof nextOrUpdater === 'function' ? nextOrUpdater(current) : nextOrUpdater;
+      return { projectIndex: activeIndex, index: next };
+    });
+    setZoomState({ projectIndex: activeIndex, photoIndex: 0, zoomed: false });
+  };
+
   const handleOpenFullscreen = () => {
-    setIsZoomed(false);
-    setIsFullscreen(true);
+    setZoomState({ projectIndex: activeIndex, photoIndex, zoomed: false });
+    setFullscreenProjectIndex(activeIndex);
     trackOption2Event('option2_project_fullscreen_open', {
       projectId: project?.id,
       photoIndex,
@@ -77,8 +92,8 @@ export default function ProjectModal({
   };
 
   const handleCloseFullscreen = () => {
-    setIsFullscreen(false);
-    setIsZoomed(false);
+    setFullscreenProjectIndex(null);
+    setZoomState({ projectIndex: activeIndex, photoIndex, zoomed: false });
     window.requestAnimationFrame(() => {
       fullscreenBtnRef.current?.focus();
     });
@@ -88,13 +103,23 @@ export default function ProjectModal({
     const goPrev = () => {
       if (isFullscreen) {
         if (photoCount > 1) {
-          setPhotoIndex((prev) => (prev - 1 + photoCount) % photoCount);
+          setPhotoSelection((prev) => {
+            const current = prev.projectIndex === activeIndex ? prev.index : 0;
+            return {
+              projectIndex: activeIndex,
+              index: (current - 1 + photoCount) % photoCount,
+            };
+          });
+          setZoomState({ projectIndex: activeIndex, photoIndex: 0, zoomed: false });
         }
         return;
       }
       if (total > 1) {
         const nextIndex = (activeIndex - 1 + total) % total;
         const target = projects[nextIndex];
+        setPhotoSelection({ projectIndex: nextIndex, index: 0 });
+        setFullscreenProjectIndex(null);
+        setZoomState({ projectIndex: nextIndex, photoIndex: 0, zoomed: false });
         onChangeIndex(nextIndex);
         if (target) {
           trackOption2Event('option2_project_paginate', {
@@ -106,20 +131,37 @@ export default function ProjectModal({
         return;
       }
       if (photoCount > 1) {
-        setPhotoIndex((prev) => (prev - 1 + photoCount) % photoCount);
+        setPhotoSelection((prev) => {
+          const current = prev.projectIndex === activeIndex ? prev.index : 0;
+          return {
+            projectIndex: activeIndex,
+            index: (current - 1 + photoCount) % photoCount,
+          };
+        });
+        setZoomState({ projectIndex: activeIndex, photoIndex: 0, zoomed: false });
       }
     };
 
     const goNext = () => {
       if (isFullscreen) {
         if (photoCount > 1) {
-          setPhotoIndex((prev) => (prev + 1) % photoCount);
+          setPhotoSelection((prev) => {
+            const current = prev.projectIndex === activeIndex ? prev.index : 0;
+            return {
+              projectIndex: activeIndex,
+              index: (current + 1) % photoCount,
+            };
+          });
+          setZoomState({ projectIndex: activeIndex, photoIndex: 0, zoomed: false });
         }
         return;
       }
       if (total > 1) {
         const nextIndex = (activeIndex + 1) % total;
         const target = projects[nextIndex];
+        setPhotoSelection({ projectIndex: nextIndex, index: 0 });
+        setFullscreenProjectIndex(null);
+        setZoomState({ projectIndex: nextIndex, photoIndex: 0, zoomed: false });
         onChangeIndex(nextIndex);
         if (target) {
           trackOption2Event('option2_project_paginate', {
@@ -131,7 +173,14 @@ export default function ProjectModal({
         return;
       }
       if (photoCount > 1) {
-        setPhotoIndex((prev) => (prev + 1) % photoCount);
+        setPhotoSelection((prev) => {
+          const current = prev.projectIndex === activeIndex ? prev.index : 0;
+          return {
+            projectIndex: activeIndex,
+            index: (current + 1) % photoCount,
+          };
+        });
+        setZoomState({ projectIndex: activeIndex, photoIndex: 0, zoomed: false });
       }
     };
 
@@ -139,8 +188,8 @@ export default function ProjectModal({
       if (event.key === 'Escape') {
         event.preventDefault();
         if (isFullscreen) {
-          setIsFullscreen(false);
-          setIsZoomed(false);
+          setFullscreenProjectIndex(null);
+          setZoomState({ projectIndex: activeIndex, photoIndex: 0, zoomed: false });
           window.requestAnimationFrame(() => {
             fullscreenBtnRef.current?.focus();
           });
@@ -191,6 +240,9 @@ export default function ProjectModal({
   const handlePrevClick = () => {
     if (total <= 1) return;
     const nextIndex = (activeIndex - 1 + total) % total;
+    setPhotoSelection({ projectIndex: nextIndex, index: 0 });
+    setFullscreenProjectIndex(null);
+    setZoomState({ projectIndex: nextIndex, photoIndex: 0, zoomed: false });
     onChangeIndex(nextIndex);
     trackOption2Event('option2_project_paginate', {
       direction: 'prev',
@@ -202,6 +254,9 @@ export default function ProjectModal({
   const handleNextClick = () => {
     if (total <= 1) return;
     const nextIndex = (activeIndex + 1) % total;
+    setPhotoSelection({ projectIndex: nextIndex, index: 0 });
+    setFullscreenProjectIndex(null);
+    setZoomState({ projectIndex: nextIndex, photoIndex: 0, zoomed: false });
     onChangeIndex(nextIndex);
     trackOption2Event('option2_project_paginate', {
       direction: 'next',
@@ -265,7 +320,7 @@ export default function ProjectModal({
                     type="button"
                     className="opt2-modal-photo-btn"
                     aria-label="Previous photo"
-                    onClick={() => setPhotoIndex((prev) => (prev - 1 + photoCount) % photoCount)}
+                    onClick={() => selectPhotoIndex((prev) => (prev - 1 + photoCount) % photoCount)}
                   >
                     <ArrowLeft size={15} />
                   </button>
@@ -276,7 +331,7 @@ export default function ProjectModal({
                     type="button"
                     className="opt2-modal-photo-btn"
                     aria-label="Next photo"
-                    onClick={() => setPhotoIndex((prev) => (prev + 1) % photoCount)}
+                    onClick={() => selectPhotoIndex((prev) => (prev + 1) % photoCount)}
                   >
                     <ArrowRight size={15} />
                   </button>
@@ -296,7 +351,7 @@ export default function ProjectModal({
                         className="opt2-modal-thumb"
                         aria-label={`View photo ${idx + 1} of ${photoCount}`}
                         aria-pressed={isSelected}
-                        onClick={() => setPhotoIndex(idx)}
+                        onClick={() => selectPhotoIndex(idx)}
                       >
                         <img
                           src={photo.src}
@@ -400,7 +455,13 @@ export default function ProjectModal({
                 className="opt2-lightbox-btn"
                 aria-pressed={isZoomed}
                 aria-label={isZoomed ? 'Reset zoom' : 'Zoom in'}
-                onClick={() => setIsZoomed((prev) => !prev)}
+                onClick={() =>
+                  setZoomState({
+                    projectIndex: activeIndex,
+                    photoIndex,
+                    zoomed: !isZoomed,
+                  })
+                }
               >
                 {isZoomed ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
                 <span>{isZoomed ? 'Reset zoom' : 'Zoom in'}</span>
@@ -430,7 +491,13 @@ export default function ProjectModal({
               className={`opt2-lightbox-img ${isZoomed ? 'opt2-lightbox-img--zoomed' : ''}`}
               src={activeImgSrc}
               alt={activeImgAlt}
-              onClick={() => setIsZoomed((prev) => !prev)}
+              onClick={() =>
+                setZoomState({
+                  projectIndex: activeIndex,
+                  photoIndex,
+                  zoomed: !isZoomed,
+                })
+              }
             />
           </div>
 
@@ -440,7 +507,7 @@ export default function ProjectModal({
                 type="button"
                 className="opt2-modal-photo-btn"
                 aria-label="Previous full screen photo"
-                onClick={() => setPhotoIndex((prev) => (prev - 1 + photoCount) % photoCount)}
+                onClick={() => selectPhotoIndex((prev) => (prev - 1 + photoCount) % photoCount)}
               >
                 <ArrowLeft size={16} />
               </button>
@@ -451,7 +518,7 @@ export default function ProjectModal({
                 type="button"
                 className="opt2-modal-photo-btn"
                 aria-label="Next full screen photo"
-                onClick={() => setPhotoIndex((prev) => (prev + 1) % photoCount)}
+                onClick={() => selectPhotoIndex((prev) => (prev + 1) % photoCount)}
               >
                 <ArrowRight size={16} />
               </button>

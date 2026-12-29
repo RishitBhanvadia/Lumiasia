@@ -42,7 +42,6 @@ export default function Option2Header({
   }, [menuOpen]);
 
   const handleBrandClick = () => {
-    document.body.style.overflow = '';
     setMenuOpen(false);
     trackOption2Event('option2_nav_click', { location: 'header_brand', target: homePath });
     onNavigate?.(homePath);
@@ -50,7 +49,6 @@ export default function Option2Header({
 
   const handleSectionLink = (event, target, location) => {
     event.preventDefault();
-    document.body.style.overflow = '';
     setMenuOpen(false);
     trackOption2Event('option2_nav_click', { location, target });
     onScrollToSection?.(target);
@@ -58,7 +56,6 @@ export default function Option2Header({
 
   const handleCtaClick = (event, location) => {
     event.preventDefault();
-    document.body.style.overflow = '';
     setMenuOpen(false);
     trackOption2Event('option2_cta_click', { location, target: '#estimate' });
     onScrollToSection?.('#estimate');

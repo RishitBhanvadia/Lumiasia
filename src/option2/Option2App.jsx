@@ -185,7 +185,6 @@ export default function Option2App() {
 
   useEffect(() => {
     if (route.view !== 'home' || typeof window.IntersectionObserver !== 'function') {
-      setActiveSection('');
       return undefined;
     }
 
@@ -347,6 +346,7 @@ export default function Option2App() {
   }, []);
 
   const isOverlayHeader = route.view === 'home' && !isScrolled;
+  const effectiveActiveSection = route.view === 'home' ? activeSection : '';
 
   return (
     <div ref={rootRef} className="opt2-root">
@@ -377,7 +377,7 @@ export default function Option2App() {
         onNavigate={navigate}
         onScrollToSection={scrollToSection}
         isOverlay={isOverlayHeader}
-        activeSection={activeSection}
+        activeSection={effectiveActiveSection}
       />
 
       <main id="main-content">
