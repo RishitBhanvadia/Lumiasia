@@ -7,7 +7,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -51,15 +51,14 @@ jobs:
           VITE_OPTION2_WHATSAPP_NUMBER: ${{ secrets.VITE_OPTION2_WHATSAPP_NUMBER || '919375544199' }}
           VITE_WEB3FORMS_ACCESS_KEY: ${{ secrets.VITE_WEB3FORMS_ACCESS_KEY }}
 
-      - name: Sync dist/ to CWP via FTPS
+      - name: Sync dist/ to CWP via FTP
         if: steps.check_secrets.outputs.configured == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.CWP_FTP_SERVER }}
           username: ${{ secrets.CWP_FTP_USERNAME }}
           password: ${{ secrets.CWP_FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
+          protocol: ftp
           local-dir: ./dist/
           server-dir: ${{ vars.CWP_FTP_DIR || './' }}
           exclude: |
